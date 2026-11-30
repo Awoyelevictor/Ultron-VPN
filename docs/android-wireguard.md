@@ -25,14 +25,13 @@ Copy `dart-defines.example.json` to `dart-defines.local.json`, fill in the proje
 
 ## Build
 
-From `apps/mobile`, generate any missing Flutter Android wrapper/platform metadata once, then run:
+From `apps/mobile`, run:
 
 ```sh
-flutter create --platforms=android .
 flutter pub get
 flutter analyze
 flutter test
 flutter build apk --debug --dart-define-from-file=dart-defines.local.json
 ```
 
-The generated `android/local.properties` is machine-specific and must not be committed.
+The generated `android/local.properties` is machine-specific and must not be committed. GitHub Actions also builds an installable debug APK on changes to `apps/mobile/` and uploads it as the `ultron-vpn-android-debug` artifact. Debug builds are signed with the temporary debug key and are for testing, not Play Store release.
