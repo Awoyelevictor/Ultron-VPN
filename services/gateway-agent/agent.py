@@ -12,6 +12,7 @@ import subprocess
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 API_BASE = os.environ["ULTRON_API_BASE"].rstrip("/")
@@ -22,6 +23,16 @@ WG_BIN = os.getenv("ULTRON_WG_BIN", "/usr/bin/wg")
 STATE_FILE = os.getenv("ULTRON_STATE_FILE", "/var/lib/ultron-vpn-agent/peers.json")
 POLL_SECONDS = int(os.getenv("ULTRON_POLL_SECONDS", "5"))
 HEARTBEAT_SECONDS = int(os.getenv("ULTRON_HEARTBEAT_SECONDS", "30"))
+
+_api = urllib.parse.urlparse(API_BASE)
+if _api.scheme != "https" and _api.hostname not in {"localhost", "127.0.0.1", "::1"}:
+    raise RuntimeError("ULTRON_API_BASE must use HTTPS")
+if _api.username or _api.password or _api.query or _api.fragment:
+    raise RuntimeError("ULTRON_API_BASE must not contain credentials or query parameters")
+if not AGENT_TOKEN.startswith("uvpn_agent_") or len(AGENT_TOKEN) < 40:
+    raise RuntimeError("ULTRON_AGENT_TOKEN is invalid")
+if CLIENT_POOL.version != 4:
+    raise RuntimeError("ULTRON_CLIENT_POOL must be an IPv4 network")
 
 
 def request(path, method="GET", payload=None):
