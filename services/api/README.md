@@ -7,7 +7,7 @@ Node.js 22 / Express 5 control plane. It is not a VPN data plane and must never 
 Copy `.env.example` to a private deployment environment:
 
 - `SUPABASE_URL`
-- `SUPABASE_ANON_KEY` — used only to validate user JWTs and invoke authenticated Edge Functions.
+- `SUPABASE_PUBLISHABLE_KEY` — used only to validate user JWTs and invoke authenticated Edge Functions. The legacy `SUPABASE_ANON_KEY` is accepted as a fallback.
 - `SUPABASE_SERVICE_ROLE_KEY` — server-side database access only. Never expose to Flutter, logs, or public source.
 - `ULTRON_ADMIN_USER_IDS` — explicit comma-separated Supabase Auth UUID allowlist for gateway registration.
 - `SONIVOX_BASE_URL` and `SONIVOX_API_KEY` — backend-only; requests are restricted to `https://sonivox.onrender.com`.
