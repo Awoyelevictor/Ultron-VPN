@@ -18,17 +18,16 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val CHANNEL = "ultron.vpn/wireguard"
         private const val VPN_PERMISSION_REQUEST = 7401
+        @Volatile private var sharedBackend: GoBackend? = null
+        private val sharedTunnel = object : Tunnel {
+            override fun getName(): String = "ultron"
+            override fun onStateChange(newState: Tunnel.State) = Unit
+        }
     }
 
     private val executor = Executors.newSingleThreadExecutor()
-    private var backend: GoBackend? = null
     private var pendingConfig: String? = null
     private var pendingResult: MethodChannel.Result? = null
-
-    private val tunnel = object : Tunnel {
-        override fun getName(): String = "ultron"
-        override fun onStateChange(newState: Tunnel.State) = Unit
-    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -87,7 +86,9 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun getBackend(): GoBackend {
-        return backend ?: GoBackend(applicationContext).also { backend = it }
+        return sharedBackend ?: synchronized(this) {
+            sharedBackend ?: GoBackend(applicationContext).also { sharedBackend = it }
+        }
     }
 
     private fun connectWithConfig(configText: String, result: MethodChannel.Result) {
@@ -95,7 +96,7 @@ class MainActivity : FlutterActivity() {
             try {
                 val input = ByteArrayInputStream(configText.toByteArray(StandardCharsets.UTF_8))
                 val config = Config.parse(input)
-                getBackend().setState(tunnel, Tunnel.State.UP, config)
+                getBackend().setState(sharedTunnel, Tunnel.State.UP, config)
                 runOnUiThread { result.success(mapOf("state" to "UP")) }
             } catch (error: Exception) {
                 runOnUiThread {
@@ -108,8 +109,8 @@ class MainActivity : FlutterActivity() {
     private fun disconnectTunnel(result: MethodChannel.Result) {
         executor.execute {
             try {
-                val activeBackend = backend
-                if (activeBackend != null) activeBackend.setState(tunnel, Tunnel.State.DOWN, null)
+                val activeBackend = sharedBackend
+                if (activeBackend != null) activeBackend.setState(sharedTunnel, Tunnel.State.DOWN, null)
                 runOnUiThread { result.success(mapOf("state" to "DOWN")) }
             } catch (error: Exception) {
                 runOnUiThread {
@@ -122,7 +123,7 @@ class MainActivity : FlutterActivity() {
     private fun readTunnelStatus(result: MethodChannel.Result) {
         executor.execute {
             try {
-                val state = backend?.getState(tunnel)?.name ?: Tunnel.State.DOWN.name
+                val state = sharedBackend?.getState(sharedTunnel)?.name ?: Tunnel.State.DOWN.name
                 runOnUiThread { result.success(mapOf("state" to state)) }
             } catch (error: Exception) {
                 runOnUiThread {
@@ -135,7 +136,7 @@ class MainActivity : FlutterActivity() {
     private fun readLockdownStatus(result: MethodChannel.Result) {
         executor.execute {
             try {
-                val enabled = getBackend().isLockdownEnabled()
+                val enabled = sharedBackend?.isLockdownEnabled() ?: false
                 runOnUiThread { result.success(enabled) }
             } catch (_: Exception) {
                 runOnUiThread { result.success(false) }
