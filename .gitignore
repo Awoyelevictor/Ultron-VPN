@@ -24,6 +24,9 @@ coverage/
 .DS_Store
 Thumbs.db
 
+# Local Flutter build configuration
+apps/mobile/dart-defines.local.json
+
 # Secrets and local VPN material
 *.key
 *.pem
