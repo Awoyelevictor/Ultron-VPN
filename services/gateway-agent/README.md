@@ -9,6 +9,8 @@ This is an early restricted agent for Ubuntu gateways. It polls the ULTRON contr
 - Accepts only `peer_add`, `peer_remove`, and `health_check`.
 - Validates WireGuard public keys as canonical base64-encoded 32-byte keys.
 - Allocates peer IPv4 addresses from a configured pool after inspecting existing WireGuard allowed IPs.
+- Reserves the first usable pool address for the gateway and allocates client IPv4 addresses without collisions.
+- Persists peer assignments atomically in the systemd-managed private state directory and restores them after agent restarts.
 - Sends the assigned IPv4 address to the API; never handles a client private key.
 - The systemd unit restricts filesystem access and capabilities to `CAP_NET_ADMIN`.
 
