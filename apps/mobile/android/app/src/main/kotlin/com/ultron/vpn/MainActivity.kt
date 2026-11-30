@@ -86,7 +86,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun getBackend(): GoBackend {
-        return sharedBackend ?: synchronized(this) {
+        return sharedBackend ?: synchronized(Companion) {
             sharedBackend ?: GoBackend(applicationContext).also { sharedBackend = it }
         }
     }
