@@ -108,8 +108,10 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                     "stopAudio" -> {
-                        voicePlayer?.runCatching { stop() }
-                        voicePlayer?.release()
+                        voicePlayer?.let { player ->
+                            try { player.stop() } catch (_: Exception) { }
+                            player.release()
+                        }
                         voicePlayer = null
                         result.success(true)
                     }
