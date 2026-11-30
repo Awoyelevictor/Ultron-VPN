@@ -12,7 +12,7 @@ The native bridge supports local key generation, `connect`, `disconnect`, `statu
 ## Current limits
 
 - No live gateway is registered or running yet.
-- The control plane currently queues peer-add operations; a production gateway agent still needs to implement the restricted WireGuard peer operations and report measured results.
+- The control plane queues peer-add and peer-remove jobs; an initial restricted gateway agent is committed, but it still needs a real VPS, an external UDP probe, deployment and operational security review.
 - The backend currently returns provisioning state, not a complete tunnel configuration. Do not wire the Connect button to fake or placeholder configuration.
 - Android's Always-on VPN and “Block connections without VPN” lockdown setting must be tested on supported devices. The app cannot claim kill-switch protection merely because the tunnel state is UP.
 - DNS and IPv6 protection require a full-tunnel configuration with both IPv4 and IPv6 default routes, a controlled resolver, and device-level leak tests.
