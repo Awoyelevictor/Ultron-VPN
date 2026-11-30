@@ -11,7 +11,7 @@ This runbook prepares the first real WireGuard gateway. It does not create a clo
 
 ## Free compute candidate: Oracle Cloud Always Free
 
-Oracle's current Always Free Ampere A1 allowance is up to 3,000 OCPU-hours? No. Use the official quota shown in the account's home region before provisioning. The commonly documented allowance is 1,500 OCPU-hours and 9,000 GB-hours monthly (equivalent to 2 OCPUs and 12 GB RAM when continuously allocated). Always re-check the OCI console's current Always Free eligibility and quota; do not rely on old tutorials advertising 4 OCPUs / 24 GB.
+Oracle's documented Always Free Ampere A1 allowance is 1,500 OCPU-hours and 9,000 GB-hours monthly, equivalent to 2 OCPUs and 12 GB RAM when continuously allocated. Confirm the current quota in the account's home region before provisioning. Always re-check the OCI console's current Always Free eligibility and quota; do not rely on old tutorials advertising 4 OCPUs / 24 GB.
 
 Oracle may require payment-card verification to create an account. A temporary authorization hold may occur. Do not proceed if the user does not accept the verification step. Do not upgrade to Pay As You Go. Do not create resources marked as chargeable.
 
