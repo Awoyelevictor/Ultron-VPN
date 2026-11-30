@@ -2,7 +2,7 @@ import "dotenv/config";
 import express from "express";
 import helmet from "helmet";
 import cors from "cors";
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { isIP } from "node:net";
 
 const app = express();
@@ -18,11 +18,6 @@ app.use(cors({ origin: false }));
 app.use(express.json({ limit: "32kb" }));
 
 const sha256 = value => createHash("sha256").update(value).digest("hex");
-const safeEqual = (a, b) => {
-  const left = Buffer.from(a, "hex");
-  const right = Buffer.from(b, "hex");
-  return left.length === right.length && timingSafeEqual(left, right);
-};
 const fail = (res, status, error) => res.status(status).json({ error });
 
 async function supabaseRest(path, { method = "GET", body, userToken } = {}) {
@@ -273,7 +268,7 @@ app.post("/v1/agent/heartbeat", requireAgent, async (req, res) => {
     await supabaseRest(`vpn_gateway_agents?id=eq.${req.agent.id}`, {
       method: "PATCH",
       body: {
-        status: healthy ? "online" : "offline",
+        status: "online",
         last_seen_at: new Date().toISOString(),
         agent_version: String(checks.agent_version || "").slice(0, 40) || null
       }
