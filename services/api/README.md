@@ -20,6 +20,7 @@ Copy `.env.example` to a private deployment environment:
 - `GET /v1/servers` — list online/degraded gateways.
 - `POST /v1/assistant/voice-event` — synthesize an allowlisted ULTRON connection event using the private SONIVOX API key.
 - `POST /v1/tunnels/prepare` — enqueue a peer-add job for an active owned device and an online gateway. Returns HTTP 202; this does not mean the tunnel is connected.
+- `GET /v1/tunnels/jobs/:jobId` — read the caller-owned provisioning job; completed jobs return public gateway details and the assigned client IPv4 address.
 
 All user routes require a valid Supabase access token in `Authorization: Bearer <JWT>`.
 
