@@ -21,6 +21,14 @@ class WireGuardController {
     await _channel.invokeMethod<Map<Object?, Object?>>('disconnect');
   }
 
+  Future<bool> lockdownEnabled() async {
+    return await _channel.invokeMethod<bool>('lockdownStatus') ?? false;
+  }
+
+  Future<void> openVpnSettings() async {
+    await _channel.invokeMethod<bool>('openVpnSettings');
+  }
+
   Future<String> state() async {
     final result = await _channel.invokeMapMethod<String, Object?>('status');
     return result?['state'] as String? ?? 'UNKNOWN';
