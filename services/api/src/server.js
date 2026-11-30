@@ -3,6 +3,7 @@ import express from "express";
 import helmet from "helmet";
 import cors from "cors";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { isIP } from "node:net";
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
@@ -197,6 +198,31 @@ app.post("/v1/tunnels/prepare", requireUser, async (req, res) => {
   } catch { fail(res, 503, "tunnel_provisioning_unavailable"); }
 });
 
+app.get("/v1/tunnels/jobs/:jobId", requireUser, async (req, res) => {
+  try {
+    const jobs = await supabaseRest(`vpn_gateway_jobs?id=eq.${encodeURIComponent(req.params.jobId)}&select=id,server_id,device_id,status,result_data,error_code,created_at,completed_at`);
+    if (!jobs?.length) return fail(res, 404, "job_not_found");
+    const job = jobs[0];
+    const devices = await supabaseRest(`vpn_devices?id=eq.${encodeURIComponent(job.device_id)}&user_id=eq.${encodeURIComponent(req.user.id)}&revoked_at=is.null&select=id`);
+    if (!devices?.length) return fail(res, 404, "job_not_found");
+    const servers = await supabaseRest(`vpn_servers?id=eq.${encodeURIComponent(job.server_id)}&select=name,country_code,country_name,endpoint_host,endpoint_port,wireguard_public_key,status`);
+    if (!servers?.length) return fail(res, 404, "gateway_not_found");
+    res.json({
+      job: {
+        id: job.id, status: job.status, error_code: job.error_code,
+        created_at: job.created_at, completed_at: job.completed_at
+      },
+      tunnel: job.status === "completed" ? {
+        assigned_ipv4: job.result_data?.assigned_ipv4 || null,
+        server: servers[0]
+      } : null,
+      notice: job.status === "completed"
+        ? "Peer provisioning completed. Build the client configuration locally using the private key stored on this device."
+        : "Tunnel provisioning is not complete. Do not connect yet."
+    });
+  } catch { fail(res, 503, "tunnel_job_unavailable"); }
+});
+
 app.get("/v1/agent/jobs/next", requireAgent, async (req, res) => {
   try {
     const jobs = await supabaseRest(`vpn_gateway_jobs?server_id=eq.${req.agent.server_id}&status=eq.queued&order=created_at.asc&limit=1&select=id,job_type,payload,created_at`);
@@ -214,12 +240,20 @@ app.post("/v1/agent/jobs/:jobId/result", requireAgent, async (req, res) => {
   const { success, error_code } = req.body || {};
   if (typeof success !== "boolean") return fail(res, 400, "invalid_job_result");
   try {
-    const rows = await supabaseRest(`vpn_gateway_jobs?id=eq.${encodeURIComponent(req.params.jobId)}&server_id=eq.${req.agent.server_id}&status=eq.running&select=id`);
+    const rows = await supabaseRest(`vpn_gateway_jobs?id=eq.${encodeURIComponent(req.params.jobId)}&server_id=eq.${req.agent.server_id}&status=eq.running&select=id,job_type`);
     if (!rows?.length) return fail(res, 404, "job_not_found");
+    const resultData = {};
+    if (success && rows[0].job_type === "peer_add") {
+      if (typeof req.body.assigned_ipv4 !== "string" || isIP(req.body.assigned_ipv4) !== 4) {
+        return fail(res, 400, "valid_assigned_ipv4_required");
+      }
+      resultData.assigned_ipv4 = req.body.assigned_ipv4;
+    }
     await supabaseRest(`vpn_gateway_jobs?id=eq.${encodeURIComponent(req.params.jobId)}&server_id=eq.${req.agent.server_id}&status=eq.running`, {
       method: "PATCH",
       body: {
         status: success ? "completed" : "failed",
+        result_data: resultData,
         error_code: success ? null : (typeof error_code === "string" ? error_code.slice(0, 80) : "gateway_operation_failed"),
         completed_at: new Date().toISOString()
       }
