@@ -10,7 +10,7 @@ Copy `.env.example` to a private deployment environment:
 - `SUPABASE_ANON_KEY` — used only to validate user JWTs and invoke authenticated Edge Functions.
 - `SUPABASE_SERVICE_ROLE_KEY` — server-side database access only. Never expose to Flutter, logs, or public source.
 - `ULTRON_ADMIN_USER_IDS` — explicit comma-separated Supabase Auth UUID allowlist for gateway registration.
-- `SONIVOX_BASE_URL` and `SONIVOX_API_KEY` — reserved for the voice service; backend only.
+- `SONIVOX_BASE_URL` and `SONIVOX_API_KEY` — backend-only; requests are restricted to `https://sonivox.onrender.com`.
 
 ## User endpoints
 
@@ -18,6 +18,7 @@ Copy `.env.example` to a private deployment environment:
 - `POST /v1/devices` — register a device public key.
 - `DELETE /v1/devices` — revoke a device using `device_id`.
 - `GET /v1/servers` — list online/degraded gateways.
+- `POST /v1/assistant/voice-event` — synthesize an allowlisted ULTRON connection event using the private SONIVOX API key.
 - `POST /v1/tunnels/prepare` — enqueue a peer-add job for an active owned device and an online gateway. Returns HTTP 202; this does not mean the tunnel is connected.
 
 All user routes require a valid Supabase access token in `Authorization: Bearer <JWT>`.
@@ -31,6 +32,6 @@ All user routes require a valid Supabase access token in `Authorization: Bearer 
 
 Agent tokens are stored as SHA-256 hashes. The job payload supports only predefined job types and public peer keys; never execute arbitrary shell commands from job payloads. The actual gateway agent still needs a hardened implementation with least-privilege OS permissions, strict input validation, audit logs, and tests before deployment.
 
-## Important implementation boundary
+## ULTRON voice personality\n\nThe voice-event endpoint uses a fixed allowlist of lifecycle phrases. It does not accept arbitrary user-supplied text, and it intentionally has no “connected” event yet: that announcement must wait for measured tunnel and network verification. SONIVOX credentials never leave the backend.\n\n## Important implementation boundary
 
 The API currently supports device registry operations, gateway registration, health reporting, and peer-job queuing. It does not yet return a complete WireGuard client configuration, allocate tunnel addresses, install a gateway, or prove end-to-end connectivity. The Android Connect action must remain unavailable until those steps and security tests are complete.
