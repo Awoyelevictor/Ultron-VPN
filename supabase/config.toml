@@ -1,0 +1,5 @@
+[functions.vpn-catalog]
+verify_jwt = true
+
+[functions.vpn-devices]
+verify_jwt = true
