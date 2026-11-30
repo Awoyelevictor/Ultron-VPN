@@ -79,12 +79,19 @@ async function requireAgent(req, res, next) {
   }
 }
 
-app.get("/health", (_req, res) => {
+app.get("/health", async (_req, res) => {
+  let gatewayConfigured = false;
+  try {
+    const online = await supabaseRest("vpn_servers?status=eq.online&select=id&limit=1");
+    gatewayConfigured = Array.isArray(online) && online.length > 0;
+  } catch {
+    // Health remains available during backend setup; no gateway is advertised.
+  }
   res.json({
     service: "ultron-vpn-control-plane",
     status: "ok",
     stage: "gateway-agent-control",
-    gatewayConfigured: false,
+    gatewayConfigured,
     note: "A gateway is considered available only after an enrolled agent reports healthy."
   });
 });
