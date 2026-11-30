@@ -1,0 +1,34 @@
+# Dart / Flutter
+.dart_tool/
+.packages
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.metadata
+coverage/
+*.iml
+
+# Node
+node_modules/
+npm-debug.log*
+.env
+.env.*
+!.env.example
+dist/
+coverage/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Secrets and local VPN material
+*.key
+*.pem
+*.p12
+*.pfx
+*.conf
+secrets/
+.env.local
