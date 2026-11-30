@@ -53,9 +53,9 @@ The matching source and deployment instructions will be maintained in this repos
 | Area | Status |
 |---|---|
 | Repository foundation | In progress |
-| Supabase VPN schema and Edge Functions | Provisioned; integration tests pending |
-| Node control-plane API | Scaffold |
-| Flutter Android client | Scaffold |
+| Supabase VPN schema and Edge Functions | Source committed; deployed schema/functions verified; JWT integration tests pending |
+| Node control-plane API | Device routes and gateway-agent control API committed; integration tests pending |
+| Flutter Android client | Official WireGuard tunnel dependency and native MethodChannel bridge committed; build verification pending |
 | WireGuard gateway | Not deployed |
 | End-to-end tunnel and leak tests | Not run |
 | SONIVOX assistant voice | Planned |
