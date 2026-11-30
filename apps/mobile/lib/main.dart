@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'services/secure_supabase_storage.dart';
+
 const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const _supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
 
@@ -14,6 +16,9 @@ Future<void> main() async {
       await Supabase.initialize(
         url: _supabaseUrl,
         publishableKey: _supabasePublishableKey,
+        authOptions: FlutterAuthClientOptions(
+          localStorage: SecureSupabaseLocalStorage(),
+        ),
       );
       if (Supabase.instance.client.auth.currentSession == null) {
         await Supabase.instance.client.auth.signInAnonymously();
