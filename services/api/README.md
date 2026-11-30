@@ -33,6 +33,8 @@ All user routes require a valid Supabase access token in `Authorization: Bearer 
 
 Agent tokens are stored as SHA-256 hashes. The job payload supports only predefined job types and public peer keys; never execute arbitrary shell commands from job payloads. An initial restricted Ubuntu agent is committed. It validates public keys, performs fixed peer operations without a shell, and persists peer assignments. It still requires independent security review, operational tests, and a real external UDP probe before deployment.
 
-## ULTRON voice personality\n\nThe voice-event endpoint uses a fixed allowlist of lifecycle phrases. It does not accept arbitrary user-supplied text, and it intentionally has no “connected” event yet: that announcement must wait for measured tunnel and network verification. SONIVOX credentials never leave the backend.\n\n## Important implementation boundary
+## ULTRON voice personality
+
+The voice-event endpoint uses a fixed allowlist of lifecycle phrases. It does not accept arbitrary user-supplied text, and it intentionally has no “connected” event yet: that announcement must wait for measured tunnel and network verification. SONIVOX credentials never leave the backend.\n\n## Important implementation boundary
 
 The API supports device registration, gateway registration, health reporting, peer-job queuing, job results, and a local client-configuration handoff. The gateway agent assigns IPv4 peer addresses. The system still does not compose a complete WireGuard client configuration, install WireGuard on a VPS, configure forwarding/firewall/NAT/DNS/IPv6, or prove end-to-end connectivity. The Android Connect action must remain unavailable until those steps and security tests are complete.
