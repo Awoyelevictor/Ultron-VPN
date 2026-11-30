@@ -1,0 +1,31 @@
+# Android WireGuard integration
+
+ULTRON embeds the official WireGuard Android tunnel library from Maven Central:
+
+- Artifact: `com.wireguard.android:tunnel:1.0.20260102`
+- Runtime: official `GoBackend` using the userspace WireGuard implementation
+- Bridge: `ultron.vpn/wireguard` Flutter MethodChannel
+- Android VPN consent: requested through `VpnService.prepare()`
+
+The native bridge supports `connect`, `disconnect`, and `status`. It parses a local wg-quick configuration and passes it to the official backend. The Flutter caller must construct that configuration locally from the device's private key and authenticated gateway details. The private key must never be uploaded, logged, or returned by the control-plane API.
+
+## Current limits
+
+- No live gateway is registered or running yet.
+- The control plane currently queues peer-add operations; a production gateway agent still needs to implement the restricted WireGuard peer operations and report measured results.
+- The backend currently returns provisioning state, not a complete tunnel configuration. Do not wire the Connect button to fake or placeholder configuration.
+- Android's Always-on VPN and “Block connections without VPN” lockdown setting must be tested on supported devices. The app cannot claim kill-switch protection merely because the tunnel state is UP.
+- DNS and IPv6 protection require a full-tunnel configuration with both IPv4 and IPv6 default routes, a controlled resolver, and device-level leak tests.
+
+## Build
+
+From `apps/mobile`, initialize/refresh Flutter platform metadata if needed, then run:
+
+```sh
+flutter pub get
+flutter analyze
+flutter test
+flutter build apk --debug
+```
+
+The generated `android/local.properties` is machine-specific and must not be committed.
