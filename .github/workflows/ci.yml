@@ -62,13 +62,13 @@ jobs:
       - name: Run Flutter tests
         working-directory: apps/mobile
         run: flutter test --no-pub
-      - name: Build Android debug APK
+      - name: Build optimized ARM64 release-test APK
         working-directory: apps/mobile
-        run: flutter build apk --debug --no-pub --target-platform android-arm64
-      - name: Upload installable debug APK
+        run: flutter build apk --release --no-pub --target-platform android-arm64
+      - name: Upload installable ARM64 release-test APK
         uses: actions/upload-artifact@v4
         with:
-          name: ultron-vpn-android-debug
-          path: apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
+          name: ultron-vpn-android-arm64-release-test
+          path: apps/mobile/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
