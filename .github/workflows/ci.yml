@@ -64,7 +64,7 @@ jobs:
         run: flutter test --no-pub
       - name: Build Android debug APK
         working-directory: apps/mobile
-        run: flutter build apk --debug --no-pub
+        run: flutter build apk --debug --no-pub --target-platform android-arm64
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
