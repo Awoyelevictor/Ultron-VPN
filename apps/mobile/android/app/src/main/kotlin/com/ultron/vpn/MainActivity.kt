@@ -4,6 +4,7 @@ import android.app.Activity
 import android.net.VpnService
 import android.content.Intent
 import android.provider.Settings
+import android.media.MediaPlayer
 import com.wireguard.android.backend.GoBackend
 import com.wireguard.android.backend.Tunnel
 import com.wireguard.config.Config
@@ -17,6 +18,7 @@ import java.util.concurrent.Executors
 class MainActivity : FlutterActivity() {
     companion object {
         private const val CHANNEL = "ultron.vpn/wireguard"
+        private const val VOICE_CHANNEL = "ultron.vpn/voice"
         private const val VPN_PERMISSION_REQUEST = 7401
         @Volatile private var sharedBackend: GoBackend? = null
         private val sharedTunnel = object : Tunnel {
@@ -28,6 +30,7 @@ class MainActivity : FlutterActivity() {
     private val executor = Executors.newSingleThreadExecutor()
     private var pendingConfig: String? = null
     private var pendingResult: MethodChannel.Result? = null
+    private var voicePlayer: MediaPlayer? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -63,6 +66,52 @@ class MainActivity : FlutterActivity() {
                         } catch (error: Exception) {
                             result.error("VPN_SETTINGS_UNAVAILABLE", error.message, null)
                         }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, VOICE_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "playAudio" -> {
+                        val audioUrl = call.argument<String>("url")
+                        val uri = runCatching { android.net.Uri.parse(audioUrl) }.getOrNull()
+                        if (uri == null || uri.scheme != "https" || uri.host.isNullOrBlank()) {
+                            result.error("INVALID_AUDIO_URL", "A secure audio URL is required.", null)
+                        } else {
+                            try {
+                                voicePlayer?.release()
+                                voicePlayer = MediaPlayer().apply {
+                                    setDataSource(this@MainActivity, uri)
+                                    setOnPreparedListener {
+                                        it.start()
+                                        result.success(true)
+                                    }
+                                    setOnCompletionListener {
+                                        it.release()
+                                        if (voicePlayer === it) voicePlayer = null
+                                    }
+                                    setOnErrorListener { player, _, _ ->
+                                        player.release()
+                                        if (voicePlayer === player) voicePlayer = null
+                                        result.error("VOICE_PLAYBACK_FAILED", "SONIVOX audio could not be played.", null)
+                                        true
+                                    }
+                                    prepareAsync()
+                                }
+                            } catch (error: Exception) {
+                                voicePlayer?.release()
+                                voicePlayer = null
+                                result.error("VOICE_PLAYBACK_FAILED", error.message, null)
+                            }
+                        }
+                    }
+                    "stopAudio" -> {
+                        voicePlayer?.runCatching { stop() }
+                        voicePlayer?.release()
+                        voicePlayer = null
+                        result.success(true)
                     }
                     else -> result.notImplemented()
                 }
@@ -145,6 +194,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        voicePlayer?.release()
+        voicePlayer = null
         executor.shutdown()
         super.onDestroy()
     }
