@@ -9,6 +9,7 @@ import ipaddress
 import json
 import os
 import subprocess
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -18,6 +19,7 @@ AGENT_TOKEN = os.environ["ULTRON_AGENT_TOKEN"]
 WG_INTERFACE = os.getenv("ULTRON_WG_INTERFACE", "wg0")
 CLIENT_POOL = ipaddress.ip_network(os.getenv("ULTRON_CLIENT_POOL", "10.77.0.0/16"))
 WG_BIN = os.getenv("ULTRON_WG_BIN", "/usr/bin/wg")
+STATE_FILE = os.getenv("ULTRON_STATE_FILE", "/var/lib/ultron-vpn-agent/peers.json")
 POLL_SECONDS = int(os.getenv("ULTRON_POLL_SECONDS", "5"))
 HEARTBEAT_SECONDS = int(os.getenv("ULTRON_HEARTBEAT_SECONDS", "30"))
 
@@ -57,6 +59,53 @@ def validate_public_key(value):
     return value
 
 
+
+def load_peer_state():
+    try:
+        with open(STATE_FILE, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+        if not isinstance(data, dict):
+            return {}
+        return {
+            key: value for key, value in data.items()
+            if isinstance(key, str) and isinstance(value, str)
+        }
+    except FileNotFoundError:
+        return {}
+
+
+def save_peer_state(state):
+    directory = os.path.dirname(STATE_FILE)
+    os.makedirs(directory, mode=0o700, exist_ok=True)
+    descriptor, temporary = tempfile.mkstemp(prefix=".peers-", dir=directory)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            json.dump(state, handle, separators=(",", ":"))
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(temporary, 0o600)
+        os.replace(temporary, STATE_FILE)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+
+
+def restore_peers():
+    state = load_peer_state()
+    for public_key, address in state.items():
+        try:
+            validate_public_key(public_key)
+            parsed = ipaddress.ip_address(address)
+            if parsed.version != 4 or parsed not in CLIENT_POOL:
+                continue
+            run_wg(
+                "set", WG_INTERFACE, "peer", public_key,
+                "allowed-ips", f"{parsed}/32",
+                "persistent-keepalive", "25",
+            )
+        except Exception as error:
+            print(f"peer_restore_failed: {type(error).__name__}", flush=True)
+
 def allocated_addresses():
     output = run_wg("show", WG_INTERFACE, "allowed-ips")
     used = set()
@@ -74,8 +123,15 @@ def allocated_addresses():
     return used
 
 
-def allocate_ipv4():
+def allocate_ipv4(public_key):
+    state = load_peer_state()
+    existing = state.get(public_key)
+    if existing:
+        parsed = ipaddress.ip_address(existing)
+        if parsed.version == 4 and parsed in CLIENT_POOL:
+            return str(parsed)
     used = allocated_addresses()
+    used.update(ipaddress.ip_address(value) for value in state.values())
     for candidate in CLIENT_POOL.hosts():
         if candidate not in used:
             return str(candidate)
@@ -89,12 +145,15 @@ def handle_job(job):
     try:
         if kind == "peer_add":
             public_key = validate_public_key(payload.get("wireguard_public_key"))
-            address = allocate_ipv4()
+            address = allocate_ipv4(public_key)
             run_wg(
                 "set", WG_INTERFACE, "peer", public_key,
                 "allowed-ips", f"{address}/32",
                 "persistent-keepalive", "25",
             )
+            state = load_peer_state()
+            state[public_key] = address
+            save_peer_state(state)
             request(f"/v1/agent/jobs/{job_id}/result", "POST", {
                 "success": True,
                 "assigned_ipv4": address,
@@ -102,6 +161,9 @@ def handle_job(job):
         elif kind == "peer_remove":
             public_key = validate_public_key(payload.get("wireguard_public_key"))
             run_wg("set", WG_INTERFACE, "peer", public_key, "remove")
+            state = load_peer_state()
+            state.pop(public_key, None)
+            save_peer_state(state)
             request(f"/v1/agent/jobs/{job_id}/result", "POST", {"success": True})
         elif kind == "health_check":
             run_wg("show", WG_INTERFACE)
@@ -147,6 +209,7 @@ def heartbeat():
 
 
 def main():
+    restore_peers()
     last_heartbeat = 0
     while True:
         now = time.monotonic()
