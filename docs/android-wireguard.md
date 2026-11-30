@@ -25,9 +25,10 @@ Copy `dart-defines.example.json` to `dart-defines.local.json`, fill in the proje
 
 ## Build
 
-From `apps/mobile`, initialize/refresh Flutter platform metadata if needed, then run:
+From `apps/mobile`, generate any missing Flutter Android wrapper/platform metadata once, then run:
 
 ```sh
+flutter create --platforms=android .
 flutter pub get
 flutter analyze
 flutter test
