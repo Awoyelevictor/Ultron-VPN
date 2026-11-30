@@ -26,6 +26,14 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
+
+    // Test-only signing so the optimized release APK can be installed directly.
+    // Replace with a private production keystore before any public distribution.
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
 }
 
 flutter {
