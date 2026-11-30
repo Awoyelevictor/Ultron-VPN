@@ -33,10 +33,12 @@ Deno.serve(async (req: Request) => {
     return Response.json({ error: "unauthorized" }, { status: 401, headers: corsHeaders });
   }
 
+  const freshnessCutoff = new Date(Date.now() - 90_000).toISOString();
   const { data, error } = await supabase
     .from("vpn_servers")
     .select("id,name,country_code,country_name,city,region,endpoint_host,endpoint_port,wireguard_public_key,status,load_percent,last_health_check_at")
     .in("status", ["online", "degraded"])
+    .gte("last_health_check_at", freshnessCutoff)
     .order("country_code", { ascending: true })
     .order("name", { ascending: true });
 
