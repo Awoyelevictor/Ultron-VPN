@@ -2,7 +2,7 @@
 
 **Intelligent Privacy Network** — a privacy-first VPN platform with an assistant that explains network state and helps users make informed decisions.
 
-> Project status: **Foundation stage**. The control-plane database and authenticated Edge Functions have been provisioned in the connected Supabase project. No VPN gateway is deployed yet, so the app must never report that a user is protected until a real tunnel is established and verified.
+> Project status: **Early implementation**. The control-plane database and authenticated Edge Functions have been provisioned in the connected Supabase project. No VPN gateway is deployed yet, so the app must never report that a user is protected until a real tunnel is established and verified.
 
 ## Product pillars
 
@@ -55,11 +55,11 @@ The matching source and deployment instructions are maintained in this repositor
 |---|---|
 | Repository foundation | In progress |
 | Supabase VPN schema and Edge Functions | Source committed; deployed schema/functions verified; JWT integration tests pending |
-| Node control-plane API | Device routes and gateway-agent control API committed; integration tests pending |
-| Flutter Android client | Official WireGuard tunnel dependency and native MethodChannel bridge committed; build verification pending |
+| Node control-plane API | Authenticated device, gateway, peer-job and SONIVOX event endpoints committed; integration tests pending |
+| Flutter Android client | Official WireGuard backend, local key generation, encrypted key storage, lockdown controls and SONIVOX playback bridge committed; build verification pending |
 | WireGuard gateway | Not deployed |
 | End-to-end tunnel and leak tests | Not run |
-| SONIVOX assistant voice | Backend event-phrase integration committed; credential and synthesis tests pending |
+| SONIVOX assistant voice | Backend event phrases and Flutter playback client committed; credential and synthesis tests pending |
 
 ## First real release milestone
 
