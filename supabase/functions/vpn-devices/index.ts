@@ -14,7 +14,9 @@ const json = (body: unknown, status = 200) =>
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (!["GET", "POST", "DELETE"].includes(req.method)) return json({ error: "method_not_allowed" }, 405);
+  if (!["GET", "POST", "DELETE"].includes(req.method)) {
+    return json({ error: "method_not_allowed" }, 405);
+  }
 
   const authorization = req.headers.get("Authorization");
   if (!authorization) return json({ error: "unauthorized" }, 401);
@@ -80,7 +82,76 @@ Deno.serve(async (req: Request) => {
     return json({ error: "invalid_device_id" }, 400);
   }
 
-  const { data, error } = await supabase
+  // Revocation must remove every gateway peer, not merely hide the device
+  // from the user's device list. This privileged client is used only after
+  // the caller's JWT has been verified above.
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!serviceRoleKey) return json({ error: "revocation_service_not_configured" }, 503);
+  const admin = createClient(url, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  const { data: device, error: deviceError } = await admin
+    .from("vpn_devices")
+    .select("id,user_id,wireguard_public_key,revoked_at")
+    .eq("id", deviceId)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (deviceError) return json({ error: "device_lookup_failed" }, 500);
+  if (!device || device.revoked_at) return json({ error: "device_not_found_or_already_revoked" }, 404);
+
+  const { data: peerJobs, error: jobsError } = await admin
+    .from("vpn_gateway_jobs")
+    .select("id,server_id,payload,status")
+    .eq("device_id", deviceId)
+    .eq("job_type", "peer_add")
+    .in("status", ["queued", "running", "completed"]);
+
+  if (jobsError) return json({ error: "peer_cleanup_lookup_failed" }, 503);
+
+  const queuedIds = (peerJobs || []).filter((job) => job.status === "queued").map((job) => job.id);
+  if (queuedIds.length > 0) {
+    const { error } = await admin
+      .from("vpn_gateway_jobs")
+      .update({ status: "cancelled", completed_at: new Date().toISOString() })
+      .in("id", queuedIds)
+      .eq("status", "queued");
+    if (error) return json({ error: "pending_peer_job_cancellation_failed" }, 503);
+  }
+
+  const peersToRemove = new Map<string, { server_id: string; public_key: string }>();
+  for (const job of peerJobs || []) {
+    if (job.status === "queued") continue;
+    const publicKey = job.payload?.wireguard_public_key;
+    if (typeof publicKey !== "string" || !/^[A-Za-z0-9+/]{43}=$/.test(publicKey)) continue;
+    peersToRemove.set(job.server_id, { server_id: job.server_id, public_key: publicKey });
+  }
+
+  let cleanupJobsQueued = 0;
+  for (const peer of peersToRemove.values()) {
+    const { data: existing, error: existingError } = await admin
+      .from("vpn_gateway_jobs")
+      .select("id")
+      .eq("device_id", deviceId)
+      .eq("server_id", peer.server_id)
+      .eq("job_type", "peer_remove")
+      .in("status", ["queued", "running", "completed"])
+      .limit(1);
+    if (existingError) return json({ error: "peer_cleanup_check_failed" }, 503);
+    if (existing && existing.length > 0) continue;
+
+    const { error: insertError } = await admin.from("vpn_gateway_jobs").insert({
+      server_id: peer.server_id,
+      device_id: deviceId,
+      job_type: "peer_remove",
+      payload: { wireguard_public_key: peer.public_key },
+    });
+    if (insertError) return json({ error: "peer_cleanup_queue_failed" }, 503);
+    cleanupJobsQueued += 1;
+  }
+
+  const { data: revoked, error: revokeError } = await admin
     .from("vpn_devices")
     .update({ revoked_at: new Date().toISOString() })
     .eq("id", deviceId)
@@ -89,7 +160,16 @@ Deno.serve(async (req: Request) => {
     .select("id")
     .maybeSingle();
 
-  if (error) return json({ error: "device_revocation_failed" }, 500);
-  if (!data) return json({ error: "device_not_found_or_already_revoked" }, 404);
-  return json({ revoked: true, device_id: data.id });
+  if (revokeError) return json({ error: "device_revocation_failed" }, 500);
+  if (!revoked) return json({ error: "device_not_found_or_already_revoked" }, 404);
+
+  return json({
+    revoked: true,
+    device_id: revoked.id,
+    peer_cleanup_jobs_queued: cleanupJobsQueued,
+    peer_cleanup_pending: cleanupJobsQueued > 0,
+    notice: cleanupJobsQueued > 0
+      ? "Device credentials are revoked. Gateway peer removal is queued and completes when each gateway agent checks in."
+      : "Device credentials are revoked. No completed gateway peer was found.",
+  });
 });
