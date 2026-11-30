@@ -1,11 +1,47 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-void main() {
-  runApp(const UltronVpnApp());
+const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+const _supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  var anonymousSessionReady = false;
+  var authStatus = 'Backend configuration is missing.';
+
+  if (_supabaseUrl.isNotEmpty && _supabasePublishableKey.isNotEmpty) {
+    try {
+      await Supabase.initialize(
+        url: _supabaseUrl,
+        publishableKey: _supabasePublishableKey,
+      );
+      if (Supabase.instance.client.auth.currentSession == null) {
+        await Supabase.instance.client.auth.signInAnonymously();
+      }
+      anonymousSessionReady = Supabase.instance.client.auth.currentSession != null;
+      authStatus = anonymousSessionReady
+          ? 'Anonymous session ready'
+          : 'Anonymous session unavailable';
+    } catch (_) {
+      authStatus = 'Anonymous sign-in unavailable. Check Auth settings and network.';
+    }
+  }
+
+  runApp(UltronVpnApp(
+    anonymousSessionReady: anonymousSessionReady,
+    authStatus: authStatus,
+  ));
 }
 
 class UltronVpnApp extends StatelessWidget {
-  const UltronVpnApp({super.key});
+  const UltronVpnApp({
+    super.key,
+    this.anonymousSessionReady = false,
+    this.authStatus = 'Backend configuration is missing.',
+  });
+
+  final bool anonymousSessionReady;
+  final String authStatus;
 
   @override
   Widget build(BuildContext context) {
@@ -26,13 +62,23 @@ class UltronVpnApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: const ConnectionHome(),
+      home: ConnectionHome(
+        anonymousSessionReady: anonymousSessionReady,
+        authStatus: authStatus,
+      ),
     );
   }
 }
 
 class ConnectionHome extends StatelessWidget {
-  const ConnectionHome({super.key});
+  const ConnectionHome({
+    super.key,
+    required this.anonymousSessionReady,
+    required this.authStatus,
+  });
+
+  final bool anonymousSessionReady;
+  final String authStatus;
 
   @override
   Widget build(BuildContext context) {
@@ -84,6 +130,17 @@ class ConnectionHome extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                authStatus,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: anonymousSessionReady
+                      ? const Color(0xFF72D6A2)
+                      : Colors.white.withValues(alpha: 0.55),
                 ),
               ),
               const SizedBox(height: 18),
