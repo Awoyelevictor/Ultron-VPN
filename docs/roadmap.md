@@ -3,28 +3,28 @@
 ## Phase 0 — Foundation
 - [x] Create GitHub repository.
 - [x] Provision VPN-specific Supabase tables and authenticated Edge Functions.
-- [ ] Commit reproducible schema migrations and Edge Function source.
-- [ ] Add Flutter and Node.js project scaffolds.
-- [ ] Add CI, linting and automated tests.
+- [x] Commit reproducible schema migrations and Edge Function source.
+- [x] Add Flutter and Node.js project scaffolds.
+- [x] Add CI workflow; automated build/test execution still pending.
 
 ## Phase 1 — First real gateway
 - [ ] Select an affordable Ubuntu VPS only after budget approval.
 - [ ] Configure WireGuard, forwarding, firewall/NAT and DNS.
-- [ ] Build a restricted peer-provisioning agent.
-- [ ] Add gateway health reporting and safe revocation.
+- [x] Build initial restricted peer-provisioning agent; independent review and live testing pending.
+- [x] Add gateway health reporting and device revocation; peer revocation endpoint and external UDP probe pending.
 - [ ] Verify that the gateway is reachable over UDP.
 
 ## Phase 2 — Android MVP
-- [ ] Implement native WireGuard tunnel integration.
-- [ ] Connect/disconnect and display real tunnel state.
-- [ ] Add gateway catalogue and manual selection.
-- [ ] Implement kill-switch/always-on guidance and safe failure.
+- [x] Implement native WireGuard tunnel integration through the official Android library.
+- [x] Add native connect/disconnect and real tunnel-state bridge; live gateway testing pending.
+- [x] Add authenticated gateway catalogue API and Flutter client; UI wiring pending.
+- [x] Add Android lockdown status and system VPN settings bridge; device-level lockdown testing pending.
 - [ ] Test public egress IP, DNS and IPv6 behavior.
 
 ## Phase 3 — ULTRON Intelligence
 - [ ] Add measured NeuralRoute scoring and route stability controls.
-- [ ] Integrate SONIVOX through a server-side service.
-- [ ] Add event-driven voice personality and accessible captions.
+- [x] Integrate SONIVOX through a server-side service; credentials and synthesis tests pending.
+- [x] Add allowlisted lifecycle phrases and Flutter SONIVOX playback client; event wiring and captions pending.
 - [ ] Add permissioned assistant commands and confirmations.
 
 ## Phase 4 — Differentiators
