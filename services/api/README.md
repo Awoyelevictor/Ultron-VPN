@@ -16,7 +16,7 @@ Copy `.env.example` to a private deployment environment:
 
 - `GET /v1/devices` — list the caller's registered devices.
 - `POST /v1/devices` — register a device public key.
-- `DELETE /v1/devices` — revoke a device using `device_id`.
+- `DELETE /v1/devices` — revoke a device using `device_id`; cancels queued peer-add jobs and queues peer removal on gateways where the peer was installed. Removal completes when each gateway agent checks in.
 - `GET /v1/servers` — list online/degraded gateways.
 - `POST /v1/assistant/voice-event` — synthesize an allowlisted ULTRON connection event using the private SONIVOX API key.
 - `POST /v1/tunnels/prepare` — enqueue a peer-add job for an active owned device and an online gateway. Returns HTTP 202; this does not mean the tunnel is connected.
@@ -35,6 +35,8 @@ Agent tokens are stored as SHA-256 hashes. The job payload supports only predefi
 
 ## ULTRON voice personality
 
-The voice-event endpoint uses a fixed allowlist of lifecycle phrases. It does not accept arbitrary user-supplied text, and it intentionally has no “connected” event yet: that announcement must wait for measured tunnel and network verification. SONIVOX credentials never leave the backend.\n\n## Important implementation boundary
+The voice-event endpoint uses a fixed allowlist of lifecycle phrases. It does not accept arbitrary user-supplied text, and it intentionally has no “connected” event yet: that announcement must wait for measured tunnel and network verification. SONIVOX credentials never leave the backend.
+
+## Important implementation boundary
 
 The API supports device registration, gateway registration, health reporting, peer-job queuing, job results, and a local client-configuration handoff. The gateway agent assigns IPv4 peer addresses. The system still does not compose a complete WireGuard client configuration, install WireGuard on a VPS, configure forwarding/firewall/NAT/DNS/IPv6, or prove end-to-end connectivity. The Android Connect action must remain unavailable until those steps and security tests are complete.
