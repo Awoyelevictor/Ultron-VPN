@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: ultron-vpn-api
+    runtime: node
+    plan: free
+    rootDir: services/api
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: ULTRON_ADMIN_USER_IDS
+        sync: false
+      - key: SONIVOX_API_KEY
+        sync: false
+      - key: SONIVOX_BASE_URL
+        value: https://sonivox.onrender.com
