@@ -24,6 +24,16 @@ jobs:
       - run: npm run check
       - run: npm test
 
+  gateway-agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate gateway agent syntax
+        run: python -m py_compile services/gateway-agent/agent.py
+
   android:
     runs-on: ubuntu-latest
     steps:
