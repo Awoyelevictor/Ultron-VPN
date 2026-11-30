@@ -4,7 +4,6 @@ import android.app.Activity
 import android.net.VpnService
 import android.content.Intent
 import android.provider.Settings
-import androidx.activity.result.contract.ActivityResultContracts
 import com.wireguard.android.backend.GoBackend
 import com.wireguard.android.backend.Tunnel
 import com.wireguard.config.Config
@@ -18,6 +17,7 @@ import java.util.concurrent.Executors
 class MainActivity : FlutterActivity() {
     companion object {
         private const val CHANNEL = "ultron.vpn/wireguard"
+        private const val VPN_PERMISSION_REQUEST = 7401
     }
 
     private val executor = Executors.newSingleThreadExecutor()
@@ -29,19 +29,6 @@ class MainActivity : FlutterActivity() {
         override fun getName(): String = "ultron"
         override fun onStateChange(newState: Tunnel.State) = Unit
     }
-
-    private val vpnPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            val config = pendingConfig
-            val callback = pendingResult
-            pendingConfig = null
-            pendingResult = null
-            if (result.resultCode == Activity.RESULT_OK && config != null && callback != null) {
-                connectWithConfig(config, callback)
-            } else {
-                callback?.error("VPN_PERMISSION_DENIED", "Android VPN permission was not granted.", null)
-            }
-        }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -62,7 +49,7 @@ class MainActivity : FlutterActivity() {
                         if (permissionIntent != null) {
                             pendingConfig = config
                             pendingResult = result
-                            vpnPermissionLauncher.launch(permissionIntent)
+                            startActivityForResult(permissionIntent, VPN_PERMISSION_REQUEST)
                         } else {
                             connectWithConfig(config, result)
                         }
@@ -81,6 +68,22 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    @Deprecated("Uses the Activity VPN consent result contract")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != VPN_PERMISSION_REQUEST) return
+
+        val config = pendingConfig
+        val callback = pendingResult
+        pendingConfig = null
+        pendingResult = null
+        if (resultCode == Activity.RESULT_OK && config != null && callback != null) {
+            connectWithConfig(config, callback)
+        } else {
+            callback?.error("VPN_PERMISSION_DENIED", "Android VPN permission was not granted.", null)
+        }
     }
 
     private fun getBackend(): GoBackend {
