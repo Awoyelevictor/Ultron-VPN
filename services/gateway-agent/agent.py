@@ -132,7 +132,10 @@ def allocate_ipv4(public_key):
             return str(parsed)
     used = allocated_addresses()
     used.update(ipaddress.ip_address(value) for value in state.values())
+    gateway_address = CLIENT_POOL.network_address + 1
     for candidate in CLIENT_POOL.hosts():
+        if candidate == gateway_address:
+            continue
         if candidate not in used:
             return str(candidate)
     raise RuntimeError("client_address_pool_exhausted")
@@ -153,7 +156,11 @@ def handle_job(job):
             )
             state = load_peer_state()
             state[public_key] = address
-            save_peer_state(state)
+            try:
+                save_peer_state(state)
+            except Exception:
+                run_wg("set", WG_INTERFACE, "peer", public_key, "remove")
+                raise
             request(f"/v1/agent/jobs/{job_id}/result", "POST", {
                 "success": True,
                 "assigned_ipv4": address,
