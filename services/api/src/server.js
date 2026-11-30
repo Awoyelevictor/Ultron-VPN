@@ -229,16 +229,29 @@ app.post("/v1/agent/jobs/:jobId/result", requireAgent, async (req, res) => {
 });
 
 app.post("/v1/agent/heartbeat", requireAgent, async (req, res) => {
+  const checks = req.body || {};
+  const hasProbe = typeof checks.wireguard_interface_up === "boolean" &&
+    typeof checks.udp_reachable === "boolean" &&
+    typeof checks.egress_probe_ok === "boolean";
+  if (!hasProbe) return fail(res, 400, "health_probe_results_required");
+  const healthy = checks.wireguard_interface_up && checks.udp_reachable && checks.egress_probe_ok;
   try {
     await supabaseRest(`vpn_gateway_agents?id=eq.${req.agent.id}`, {
       method: "PATCH",
-      body: { status: "online", last_seen_at: new Date().toISOString(), agent_version: String(req.body?.agent_version || "").slice(0, 40) || null }
+      body: {
+        status: healthy ? "online" : "offline",
+        last_seen_at: new Date().toISOString(),
+        agent_version: String(checks.agent_version || "").slice(0, 40) || null
+      }
     });
     await supabaseRest(`vpn_servers?id=eq.${req.agent.server_id}`, {
       method: "PATCH",
-      body: { status: "online", last_health_check_at: new Date().toISOString() }
+      body: {
+        status: healthy ? "online" : "degraded",
+        last_health_check_at: new Date().toISOString()
+      }
     });
-    res.json({ accepted: true });
+    res.json({ accepted: true, gateway_status: healthy ? "online" : "degraded" });
   } catch { fail(res, 503, "heartbeat_unavailable"); }
 });
 
