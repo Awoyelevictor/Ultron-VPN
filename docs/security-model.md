@@ -11,8 +11,10 @@
 
 - Generate WireGuard private keys on the device.
 - Never upload private keys to Supabase, the API, logs, analytics or support tooling.
+- Store private keys in OS-backed encrypted local storage; the Android client uses `flutter_secure_storage` with Android Keystore-backed encryption and disables Android backup.
 - Store public keys and device identifiers only where needed.
 - Protect gateway private keys with host-level permissions and secret-management controls.
+- Device revocation cancels queued peer-add work and queues peer removal on every gateway where a peer was installed. Cleanup is asynchronous while a gateway agent is offline; do not represent it as complete until the gateway reports the removal job result.
 - Rotate/revoke device peers when a device is removed or compromised.
 
 ## Tunnel safety
