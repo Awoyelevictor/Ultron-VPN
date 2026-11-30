@@ -7,7 +7,7 @@ ULTRON embeds the official WireGuard Android tunnel library from Maven Central:
 - Bridge: `ultron.vpn/wireguard` Flutter MethodChannel
 - Android VPN consent: requested through `VpnService.prepare()`
 
-The native bridge supports `connect`, `disconnect`, and `status`. It parses a local wg-quick configuration and passes it to the official backend. The Flutter caller must construct that configuration locally from the device's private key and authenticated gateway details. The private key must never be uploaded, logged, or returned by the control-plane API.
+The native bridge supports local key generation, `connect`, `disconnect`, `status`, and Android lockdown settings. `WireGuardKeyStore` persists the private key with `flutter_secure_storage` (Android Keystore-backed encrypted storage). It parses a local wg-quick configuration and passes it to the official backend. The Flutter caller must construct that configuration locally from the device's private key and authenticated gateway details. The private key must never be uploaded, logged, or returned by the control-plane API. Android backup is disabled so encrypted key material is not restored onto another device without its original Keystore key.
 
 ## Current limits
 
