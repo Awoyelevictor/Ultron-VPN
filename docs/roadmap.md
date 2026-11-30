@@ -8,11 +8,11 @@
 - [x] Add CI workflow; automated build/test execution still pending.
 
 ## Phase 1 — First real gateway
-- [ ] Select an affordable Ubuntu VPS only after budget approval.
-- [ ] Configure WireGuard, forwarding, firewall/NAT and DNS.
+- [ ] Select an affordable Ubuntu VPS only after budget approval; no paid gateway has been provisioned.
+- [ ] Configure WireGuard, forwarding, firewall/NAT, DNS and IPv6 policy on a real gateway.
 - [x] Build initial restricted peer-provisioning agent; independent review and live testing pending.
 - [x] Add gateway health reporting and device revocation; peer revocation endpoint and external UDP probe pending.
-- [ ] Verify that the gateway is reachable over UDP.
+- [ ] Deploy an independent external UDP probe and verify public reachability.
 
 ## Phase 2 — Android MVP
 - [x] Implement native WireGuard tunnel integration through the official Android library.
