@@ -8,6 +8,7 @@ import android.media.MediaPlayer
 import com.wireguard.android.backend.GoBackend
 import com.wireguard.android.backend.Tunnel
 import com.wireguard.config.Config
+import com.wireguard.crypto.KeyPair
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -37,6 +38,20 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "generateKeyPair" -> {
+                        executor.execute {
+                            try {
+                                val pair = KeyPair()
+                                val keys = mapOf(
+                                    "privateKey" to pair.privateKey.toBase64(),
+                                    "publicKey" to pair.publicKey.toBase64()
+                                )
+                                runOnUiThread { result.success(keys) }
+                            } catch (error: Exception) {
+                                runOnUiThread { result.error("KEY_GENERATION_FAILED", error.message, null) }
+                            }
+                        }
+                    }
                     "connect" -> {
                         val config = call.argument<String>("config")
                         if (config.isNullOrBlank()) {
