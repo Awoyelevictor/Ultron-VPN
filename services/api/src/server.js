@@ -82,7 +82,8 @@ async function requireAgent(req, res, next) {
 app.get("/health", async (_req, res) => {
   let gatewayConfigured = false;
   try {
-    const online = await supabaseRest("vpn_servers?status=eq.online&select=id&limit=1");
+    const cutoff = encodeURIComponent(new Date(Date.now() - 90_000).toISOString());
+    const online = await supabaseRest(`vpn_servers?status=eq.online&last_health_check_at=gte.${cutoff}&select=id&limit=1`);
     gatewayConfigured = Array.isArray(online) && online.length > 0;
   } catch {
     // Health remains available during backend setup; no gateway is advertised.
@@ -183,7 +184,8 @@ app.post("/v1/tunnels/prepare", requireUser, async (req, res) => {
   try {
     const devices = await supabaseRest(`vpn_devices?id=eq.${encodeURIComponent(device_id)}&user_id=eq.${encodeURIComponent(req.user.id)}&revoked_at=is.null&select=id,wireguard_public_key`);
     if (!devices?.length) return fail(res, 404, "active_device_not_found");
-    const servers = await supabaseRest(`vpn_servers?id=eq.${encodeURIComponent(server_id)}&status=eq.online&select=id,name`);
+    const freshnessCutoff = encodeURIComponent(new Date(Date.now() - 90_000).toISOString());
+    const servers = await supabaseRest(`vpn_servers?id=eq.${encodeURIComponent(server_id)}&status=eq.online&last_health_check_at=gte.${freshnessCutoff}&select=id,name`);
     if (!servers?.length) return fail(res, 409, "gateway_not_online");
     const [job] = await supabaseRest("vpn_gateway_jobs", {
       method: "POST",
