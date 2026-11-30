@@ -31,7 +31,7 @@ From `apps/mobile`, run:
 flutter pub get
 flutter analyze
 flutter test
-flutter build apk --debug --dart-define-from-file=dart-defines.local.json
+flutter build apk --release --target-platform android-arm64 --dart-define-from-file=dart-defines.local.json
 ```
 
-The generated `android/local.properties` is machine-specific and must not be committed. GitHub Actions also builds an installable debug APK on changes to `apps/mobile/` and uploads it as the `ultron-vpn-android-debug` artifact. Debug builds are signed with the temporary debug key and are for testing, not Play Store release.
+The generated `android/local.properties` is machine-specific and must not be committed. GitHub Actions builds an optimized ARM64 release-test APK on changes to `apps/mobile/` and uploads it as `ultron-vpn-android-arm64-release-test`. It is signed with the temporary debug key so it can be installed directly; it is not a production signing identity and must not be used for Play Store distribution.
