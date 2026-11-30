@@ -202,7 +202,7 @@ class MainActivity : FlutterActivity() {
     private fun readLockdownStatus(result: MethodChannel.Result) {
         executor.execute {
             try {
-                val enabled = sharedBackend?.isLockdownEnabled() ?: false
+                val enabled = getBackend().isLockdownEnabled()
                 runOnUiThread { result.success(enabled) }
             } catch (_: Exception) {
                 runOnUiThread { result.success(false) }
