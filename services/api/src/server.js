@@ -289,6 +289,43 @@ app.post("/v1/agent/heartbeat", requireAgent, async (req, res) => {
   } catch { fail(res, 503, "heartbeat_unavailable"); }
 });
 
+
+const VOICE_EVENTS = {
+  connecting: "Establishing your secure route. Give me a moment. I will confirm when the tunnel is active and the network checks are complete.",
+  user_disconnected: "You have disconnected ULTRON VPN. Your internet traffic is no longer routed through the ULTRON tunnel. Your call.",
+  tunnel_lost: "The VPN tunnel has dropped. I cannot currently confirm your protection. Keep sensitive activity on hold while the connection is restored.",
+  vpn_unavailable: "I cannot protect this connection yet. No ULTRON gateway is available. I am not going to pretend otherwise.",
+  gateway_switching: "I am moving your connection to another gateway. Hold on while I re-establish the tunnel and verify the route."
+};
+
+app.post("/v1/assistant/voice-event", requireUser, async (req, res) => {
+  const event = req.body?.event;
+  const spokenText = VOICE_EVENTS[event];
+  if (!spokenText) return fail(res, 400, "unsupported_voice_event");
+  const base = process.env.SONIVOX_BASE_URL || "https://sonivox.onrender.com";
+  const apiKey = process.env.SONIVOX_API_KEY;
+  let parsed;
+  try { parsed = new URL(base); } catch { return fail(res, 503, "sonivox_not_configured"); }
+  if (parsed.protocol !== "https:" || parsed.hostname !== "sonivox.onrender.com" || !apiKey) {
+    return fail(res, 503, "sonivox_not_configured");
+  }
+  try {
+    const response = await fetch("https://sonivox.onrender.com/v1/speech", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ text: spokenText, lang: "eng" })
+    });
+    if (!response.ok) return fail(res, 502, "sonivox_synthesis_failed");
+    const audio = await response.json();
+    if (typeof audio.audio_url !== "string" || !audio.audio_url.startsWith("https://")) {
+      return fail(res, 502, "sonivox_invalid_response");
+    }
+    res.json({ event, text: spokenText, audio_url: audio.audio_url, metadata: audio.metadata || null });
+  } catch {
+    fail(res, 502, "sonivox_unavailable");
+  }
+});
+
 app.use((_request, response) => fail(response, 404, "not_found"));
 
 app.listen(port, "0.0.0.0", () => {
