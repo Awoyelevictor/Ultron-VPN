@@ -2,6 +2,8 @@ package com.ultron.vpn
 
 import android.app.Activity
 import android.net.VpnService
+import android.content.Intent
+import android.provider.Settings
 import androidx.activity.result.contract.ActivityResultContracts
 import com.wireguard.android.backend.GoBackend
 import com.wireguard.android.backend.Tunnel
@@ -67,6 +69,15 @@ class MainActivity : FlutterActivity() {
                     }
                     "disconnect" -> disconnectTunnel(result)
                     "status" -> readTunnelStatus(result)
+                    "lockdownStatus" -> readLockdownStatus(result)
+                    "openVpnSettings" -> {
+                        try {
+                            startActivity(Intent(Settings.ACTION_VPN_SETTINGS))
+                            result.success(true)
+                        } catch (error: Exception) {
+                            result.error("VPN_SETTINGS_UNAVAILABLE", error.message, null)
+                        }
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -114,6 +125,17 @@ class MainActivity : FlutterActivity() {
                 runOnUiThread {
                     result.error("WIREGUARD_STATUS_FAILED", error.message ?: "Unable to read tunnel state.", null)
                 }
+            }
+        }
+    }
+
+    private fun readLockdownStatus(result: MethodChannel.Result) {
+        executor.execute {
+            try {
+                val enabled = getBackend().isLockdownEnabled()
+                runOnUiThread { result.success(enabled) }
+            } catch (_: Exception) {
+                runOnUiThread { result.success(false) }
             }
         }
     }
