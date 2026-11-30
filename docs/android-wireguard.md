@@ -17,6 +17,12 @@ The native bridge supports local key generation, `connect`, `disconnect`, `statu
 - Android's Always-on VPN and “Block connections without VPN” lockdown setting must be tested on supported devices. The app cannot claim kill-switch protection merely because the tunnel state is UP.
 - DNS and IPv6 protection require a full-tunnel configuration with both IPv4 and IPv6 default routes, a controlled resolver, and device-level leak tests.
 
+## Anonymous authentication and local configuration
+
+The app signs in anonymously through Supabase; no email or password is requested. Enable **Anonymous Sign-Ins** under Supabase Dashboard → Authentication → Providers before running the app. Session data is stored with `flutter_secure_storage`, not SharedPreferences.
+
+Copy `dart-defines.example.json` to `dart-defines.local.json`, fill in the project publishable key and the deployed control-plane API URL, then keep the local file out of Git. The publishable key is intended for clients; never substitute the service-role or secret key.
+
 ## Build
 
 From `apps/mobile`, initialize/refresh Flutter platform metadata if needed, then run:
@@ -25,7 +31,7 @@ From `apps/mobile`, initialize/refresh Flutter platform metadata if needed, then
 flutter pub get
 flutter analyze
 flutter test
-flutter build apk --debug
+flutter build apk --debug --dart-define-from-file=dart-defines.local.json
 ```
 
 The generated `android/local.properties` is machine-specific and must not be committed.
