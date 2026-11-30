@@ -8,7 +8,7 @@ import { isIP } from "node:net";
 const app = express();
 const port = Number(process.env.PORT || 8080);
 const supabaseUrl = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
-const anonKey = process.env.SUPABASE_ANON_KEY || "";
+const anonKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || "";
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const adminIds = new Set((process.env.ULTRON_ADMIN_USER_IDS || "").split(",").map(x => x.trim()).filter(Boolean));
 
