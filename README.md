@@ -28,6 +28,7 @@ apps/
   mobile/                 Flutter client (Android-first)
 services/
   api/                    Node.js control-plane API
+  gateway-agent/          Restricted Ubuntu WireGuard peer agent
 docs/
   architecture.md
   security-model.md
@@ -46,7 +47,7 @@ The connected Supabase project already contains the VPN-specific foundation:
 - `vpn-catalog` Edge Function — authenticated gateway catalogue.
 - `vpn-devices` Edge Function — authenticated device list/register/revoke operations.
 
-The matching source and deployment instructions will be maintained in this repository. Never commit Supabase service-role keys, SONIVOX credentials, WireGuard private keys, or gateway private configuration.
+The matching source and deployment instructions are maintained in this repository. The gateway agent accepts only fixed peer operations and deliberately reports degraded health until an independent UDP reachability probe exists. Never commit Supabase service-role keys, SONIVOX credentials, WireGuard private keys, or gateway private configuration.
 
 ## Development status
 
@@ -58,7 +59,7 @@ The matching source and deployment instructions will be maintained in this repos
 | Flutter Android client | Official WireGuard tunnel dependency and native MethodChannel bridge committed; build verification pending |
 | WireGuard gateway | Not deployed |
 | End-to-end tunnel and leak tests | Not run |
-| SONIVOX assistant voice | Planned |
+| SONIVOX assistant voice | Backend event-phrase integration committed; credential and synthesis tests pending |
 
 ## First real release milestone
 
